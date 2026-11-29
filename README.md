@@ -1,242 +1,26 @@
-// Helmet Blind Spot Indicator: LEDs + Buzzer + Mute Button
-
-
-
-const int trigL = 9, echoL = 10;
-
-const int trigR = 11, echoR = 12;
-
-
-
-const int ledL = 3, ledR = 4;
-
-const int buzzer = 5;
-
-const int btn = 2;
-
-
-
-const int LIMIT\_CM = 100;
-
-
-
-bool muted = false;
-
-bool lastBtn = HIGH;
-
-
-
-unsigned long previousBuzzerTime = 0;
-
-bool buzzerState = false;
-
-
-
-float readCm(int trig, int echo) {
-
-&#x20; digitalWrite(trig, LOW);
-
-&#x20; delayMicroseconds(2);
-
-
-
-&#x20; digitalWrite(trig, HIGH);
-
-&#x20; delayMicroseconds(10);
-
-
-
-&#x20; digitalWrite(trig, LOW);
-
-
-
-&#x20; long t = pulseIn(echo, HIGH, 30000);
-
-
-
-&#x20; if (t == 0) return 999;
-
-
-
-&#x20; return t \* 0.0343 / 2;
-
-}
-
-
-
-void setup() {
-
-&#x20; Serial.begin(9600);
-
-
-
-&#x20; pinMode(trigL, OUTPUT);
-
-&#x20; pinMode(echoL, INPUT);
-
-
-
-&#x20; pinMode(trigR, OUTPUT);
-
-&#x20; pinMode(echoR, INPUT);
-
-
-
-&#x20; pinMode(ledL, OUTPUT);
-
-&#x20; pinMode(ledR, OUTPUT);
-
-
-
-&#x20; pinMode(buzzer, OUTPUT);
-
-&#x20; pinMode(btn, INPUT\_PULLUP);
-
-
-
-&#x20; // Startup test: both LEDs ON + buzzer ON
-
-&#x20; digitalWrite(ledL, HIGH);
-
-&#x20; digitalWrite(ledR, HIGH);
-
-
-
-&#x20; analogWrite(buzzer, 255);
-
-&#x20; delay(1000);
-
-
-
-&#x20; // Turn everything OFF
-
-&#x20; analogWrite(buzzer, 0);
-
-&#x20; digitalWrite(ledL, LOW);
-
-&#x20; digitalWrite(ledR, LOW);
-
-}
-
-
-
-void loop() {
-
-
-
-&#x20; // Mute button
-
-&#x20; bool b = digitalRead(btn);
-
-
-
-&#x20; if (lastBtn == HIGH \&\& b == LOW) {
-
-&#x20;   muted = !muted;
-
-&#x20;   buzzerState = false;
-
-&#x20;   analogWrite(buzzer, 0);
-
-&#x20;   delay(200);
-
-&#x20; }
-
-
-
-&#x20; lastBtn = b;
-
-
-
-&#x20; // Read both sensors
-
-&#x20; float l = readCm(trigL, echoL);
-
-&#x20; delay(30);
-
-&#x20; float r = readCm(trigR, echoR);
-
-
-
-&#x20; // Detect objects within 100 cm
-
-&#x20; bool leftOn = (l > 0 \&\& l < LIMIT\_CM);
-
-&#x20; bool rightOn = (r > 0 \&\& r < LIMIT\_CM);
-
-
-
-&#x20; // LEDs
-
-&#x20; digitalWrite(ledL, leftOn);
-
-&#x20; digitalWrite(ledR, rightOn);
-
-
-
-&#x20; // Buzzer alert: 1 second ON / 1 second OFF
-
-&#x20; if ((leftOn || rightOn) \&\& !muted) {
-
-
-
-&#x20;   unsigned long currentTime = millis();
-
-
-
-&#x20;   if (currentTime - previousBuzzerTime >= 1000) {
-
-&#x20;     previousBuzzerTime = currentTime;
-
-&#x20;     buzzerState = !buzzerState;
-
-&#x20;   }
-
-
-
-&#x20;   if (buzzerState) {
-
-&#x20;     analogWrite(buzzer, 255);
-
-&#x20;   } else {
-
-&#x20;     analogWrite(buzzer, 0);
-
-&#x20;   }
-
-
-
-&#x20; } else {
-
-&#x20;   analogWrite(buzzer, 0);
-
-&#x20;   buzzerState = false;
-
-&#x20;   previousBuzzerTime = millis();
-
-&#x20; }
-
-
-
-&#x20; // Serial Monitor
-
-&#x20; Serial.print("L: ");
-
-&#x20; Serial.print(l);
-
-&#x20; Serial.print(" cm   R: ");
-
-&#x20; Serial.print(r);
-
-&#x20; Serial.print(" cm   ");
-
-
-
-&#x20; Serial.println(muted ? "MUTED" : "Alert Active");
-
-
-
-&#x20; delay(100);
-
-}
-
+Real-Time Server CPU & API Latency Spike TrackerA high-performance Sliding-Window Maximum implementation using a Monotonic Decreasing Deque, benchmarked across C, Java, and Python.OverviewModern cloud services, API gateways, and compute clusters emit continuous streams of server CPU utilization and API response latency metrics. To detect spikes early and trigger alerts or auto-scaling before Service Level Agreement (SLA) violations occur, monitoring pipelines compute the maximum reading across every contiguous window of size $k$ in real time.A naive sliding-window scan recomputes the maximum across $k$ elements for each of the $n - k + 1$ windows ($\Theta(n \cdot k)$). By maintaining candidate indices inside a Monotonic Decreasing Double-Ended Queue (Deque), each reading enters and leaves the structure at most once—reducing total runtime to $\Theta(n)$ with $\Theta(k)$ auxiliary space.Repository Structuredaa_latency_deque/
+├── src/
+│   ├── latency_deque.c       # C implementation using a manual array-based index deque
+│   ├── LatencyDeque.java     # Java implementation using java.util.ArrayDeque<Integer>
+│   └── latency_deque.py      # Python implementation using collections.deque
+├── data/
+│   ├── input_6.txt           # Sample validation dataset (n = 6, k = 3)
+│   ├── input_10000.txt       # Benchmark dataset (n = 10,000, k = 100)
+│   ├── input_100000.txt      # Benchmark dataset (n = 100,000, k = 100)
+│   └── input_1000000.txt     # Benchmark dataset (n = 1,000,000, k = 100)
+├── run_all.py                # Unified runner executing C, Java, and Python on identical inputs
+└── README.md                 # Project documentation and usage guide
+How the Algorithm WorksGiven an input sequence arr[0..n-1] of length $n$ and window length $k$ ($1 \le k \le n$), the deque (dq) stores array indices whose corresponding values remain in strictly decreasing order from front to back:Evict Expired Front Index: While dq is non-empty and dq.front() <= i - k, pop from the front.Prune Dominated Back Indices: While dq is non-empty and arr[dq.back()] <= arr[i], pop from the back.Insert Current Index: Push index i to the back of dq.Record Window Maximum: Once $i \ge k - 1$, record arr[dq.front()] as the peak for window $[i - k + 1, i]$.Complexity AnalysisMetricComplexityDetailsBest-Case Time$\Theta(n)$Strictly decreasing inputs perform 0 back pops; each index is pushed once and popped at most once.Average-Case Time$\Theta(n)$Amortized $O(1)$ per incoming telemetry reading.Worst-Case Time$\Theta(n)$Monotonically non-decreasing inputs perform at most $n - 1$ back pops across all $n$ steps ($\le 3n$ total deque ops).Auxiliary Space$\Theta(k)$At most $k$ active indices reside in the deque at any time (plus $\Theta(n - k + 1)$ output storage).PrerequisitesC: GCC (gcc) with -O2 optimization supportJava: JDK (javac and java)Python: Python 3.10+ (python / py)Build & Run1. Run All Three Languages Together (run_all.py)py run_all.py
+Sample Input:Enter number of readings (n) and window size (k): 6 3
+Enter all latency/CPU values separated by spaces: 50 140 90 110 70 160
+Expected Output:Peak Latency/CPU per Window (4 windows): 140 140 110 160
+2. Compile & Run IndividuallyCgcc -Wall -Wextra -O2 src/latency_deque.c -o src/latency_deque
+./src/latency_deque < data/input_6.txt
+(On Windows: gcc -Wall -Wextra -O2 src\latency_deque.c -o src\latency_deque.exe and src\latency_deque.exe < data\input_6.txt)Javajavac src/LatencyDeque.java
+java -cp src LatencyDeque < data/input_6.txt
+Pythonpython src/latency_deque.py < data/input_6.txt
+Large-Scale Benchmarking (10^4, 10^5, 10^6)Tip: For large inputs (n >= 100,000), set REPEAT = 10 in src/latency_deque.c (and recompile), src/LatencyDeque.java, and src/latency_deque.py so benchmarks complete quickly while preserving warm-up passes.Generate random telemetry datasets (k = 100):python -c "import os, random; os.makedirs('data', exist_ok=True); [open(f'data/input_{n}.txt','w').write(f'{n} 100\n' + ' '.join(str(random.randint(10, 500)) for _ in range(n)) + '\n') for n in (10000, 100000, 1000000)]"
+Run benchmarks across input sizes (filtering output to display execution timings):py run_all.py < data/input_10000.txt | findstr /C:"Running " /C:"Total Execution" /C:"Average Execution"
+py run_all.py < data/input_100000.txt | findstr /C:"Running " /C:"Total Execution" /C:"Average Execution"
+py run_all.py < data/input_1000000.txt | findstr /C:"Running " /C:"Total Execution" /C:"Average Execution"
+Runtime ObservationsAsymptotic Consistency: All three implementations exhibit linear $\Theta(n)$ scaling as $n$ grows from $10^4$ to $10^6$.Constant-Factor Trade-offs:C (gcc -O2): Lowest latency and memory footprint using native machine code and a flat int* buffer.Java (ArrayDeque<Integer>): Fast steady-state throughput via JIT compilation, with slight overhead from Integer object boxing.Python (collections.deque): Concise implementation backed by C deque primitives, with higher per-iteration overhead from Python's interpreter loop.
